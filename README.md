@@ -82,4 +82,6 @@ Zorvinkel's default mode trusts the first device and the first client it meets. 
 
 ## License
 
+Copyright (C) 2026 Alexander Benedix
+
 Zorvinkel is licensed under the [GNU General Public License v3.0 or later](LICENSE). Dependency licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
