@@ -332,7 +332,11 @@ impl Session {
                 }
                 self.snapshot = update.snapshot;
                 self.snapshot.devices.clear();
-                if !background || update.error.is_some() {
+                // A password lookup queued behind a request that lost the connection must not
+                // replace that failure: without a connection there is no field to fill in.
+                if finished == Some(Action::Credentials) && self.snapshot.status.is_none() {
+                    self.error = self.error.or(Some(SetupError::Disconnected));
+                } else if !background || update.error.is_some() {
                     self.error = update.error;
                 }
                 if !background {
@@ -431,6 +435,23 @@ mod tests {
         assert!(!session.refresh_pending);
         assert_eq!(session.notice, Some(Notice::Cancelled));
         assert!(session.error.is_none());
+    }
+    #[test]
+    fn a_password_lookup_does_not_hide_a_lost_connection() {
+        let mut session = connected_over(Transport::Ble, None);
+        session.refresh_pending = true;
+        session.submit(SetupRequest::ReadSavedCredentials {
+            ssid: "Home".into(),
+        });
+        session.receive(Err(SetupError::Unavailable), false, true);
+        let lookup = SetupUpdate {
+            snapshot: SetupSnapshot::default(),
+            error: Some(SetupError::CredentialsUnavailable),
+            saved_password: None,
+        };
+        session.receive(Ok(lookup), false, false);
+        assert_eq!(session.error, Some(SetupError::Unavailable));
+        assert_eq!(session.state(), ConnectionState::Failed);
     }
     #[test]
     fn devices_missing_from_the_latest_search_are_out_of_range_unless_connected() {
